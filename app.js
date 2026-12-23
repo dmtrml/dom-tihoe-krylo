@@ -169,5 +169,9 @@
   const lazy = (el, f) => new IntersectionObserver((e, o) => { if (e.some(x => x.isIntersecting)) { o.disconnect(); setTimeout(f, 30); } }, { rootMargin: '500px' }).observe(el);
   $('#go3').onclick = e => { e.target.dataset.want = 1; e.target.textContent = 'Открываю дверь…'; }; // нажали раньше, чем всё собралось
   lazy($('#v3'), start3d); lazy($('#vp'), startPano);
+  // кадры комнат: по нажатию открыть крупно, закрыть нажатием или Esc
+  const big = $('#big'), bi = $('#big img');
+  $$('.ph').forEach(b => { b.onclick = () => { const i = b.querySelector('img'); bi.src = i.src; bi.alt = i.alt; big.showModal(); }; });
+  big.onclick = () => big.close();
   $('#cred').ontoggle = async () => { if ($('#credl').innerHTML) return; try { const { mod, tex } = await (await fetch('mod/avtory.json')).json(), e = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]); $('#credl').innerHTML = `<p style="margin-top:12px">Все модели бесплатные, лицензия <a href="https://creativecommons.org/licenses/by/4.0/deed.ru">CC BY 4.0</a>: их можно брать и менять, если назвать автора. Мы сжали их и поправили размеры. Кухонные шкафы, гардеробы, котёл, бак и текстиль нарисованы для этого дома.</p><ul>${mod.map(m => `<li>${e(m.n)}: ${m.u ? `<a href="${e(m.u)}">${e(m.a)}</a>` : e(m.a)}</li>`).join('')}</ul><p>${e(tex)}</p>`; } catch { $('#credl').textContent = 'Список не загрузился. Обновите страницу.'; } };
 }
