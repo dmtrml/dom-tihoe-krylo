@@ -6,13 +6,18 @@
   const img = n => `img/${n}.jpg`, still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let reg = 'mo', kid = 'K60';
 
+  /* ---------- загрузка по требованию ---------- */
+  const need = src => need[src] ||= new Promise((ok, no) => document.head.append(Object.assign(document.createElement('script'), { src, onload: ok, onerror: () => { delete need[src]; no(Error('не загрузился файл ' + src)); } })));
+  const libs = () => Promise.all(['lib/GLTFLoader.js', 'lib/meshopt_decoder.js', 'mebel.js', 'progulka.js'].map(need));
+
   /* ---------- 3D-модель ---------- */
   const M3 = { S: null, cam: 'terrasa' };
   const CAMS = { terrasa: { p: [-13.2, -10.2, 3.6], t: [3.6, 3.2, 1.6] }, vhod: { p: [-2.6, 22.5, 4], t: [4.6, 4.4, 1.6] }, top: { p: [4.2, -9.5, 17], t: [4.7, 3.3, 0] } };
-  function start3d() {
-    const box = $('#v3'), cv = box.querySelector('canvas'), msg = $('#m3'), small = innerWidth < 760;
+  async function start3d() {
+    const box = $('#v3'), cv = box.querySelector('canvas'), msg = $('#m3'), small = innerWidth < 760; let tex = null, lib = null, L = null;
+    try { await libs(); L = new THREE.GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder); [tex, lib] = await Promise.all([Walk.textures(THREE), Mebel.load(THREE, L, 'mod/', Mebel.TER)]); } catch (e) { tex = null; console.warn(e); } // без готовых моделей дом всё равно покажется
     try {
-      const S = Scene3D.build(THREE, v, { region: reg, leaf: small ? .9 : 1.6, glass: .25 }), R = new THREE.WebGLRenderer({ canvas: cv, antialias: true });
+      const S = Scene3D.build(THREE, v, { region: reg, leaf: small ? .9 : 1.6, glass: .25, real: !!tex, tex }), R = new THREE.WebGLRenderer({ canvas: cv, antialias: true });
       R.setPixelRatio(Math.min(devicePixelRatio, 2)); R.outputEncoding = THREE.sRGBEncoding; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = .85; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.shadowMap.autoUpdate = false;
       const sc = new THREE.Scene(), sky = Scene3D.sky(THREE, { noSun: 1 }); sc.add(S.root); sc.environment = new THREE.PMREMGenerator(R).fromEquirectangular(sky).texture; sc.background = sky;
       const sun = new THREE.DirectionalLight('#fff1da', 3.2); sun.position.copy(sky.userData.sun).multiplyScalar(40); sun.position.x += 5; sun.target.position.set(5, 0, -3.6); sc.add(sun, sun.target); sun.castShadow = true;
@@ -21,7 +26,9 @@
       let dirty = true, anim = null; const paint = () => { dirty = true; }; oc.addEventListener('change', paint);
       const pose = k => { const c = CAMS[k], f = Math.max(1, 1.55 / cam.aspect), t = new THREE.Vector3(c.t[0], c.t[2], -c.t[1]), p = new THREE.Vector3(c.p[0], c.p[2], -c.p[1]).sub(t).multiplyScalar(f).add(t); return { p, t }; };
       const size = () => { const w = box.clientWidth, h = box.clientHeight; if (!w || !h) return; R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); paint(); };
-      const roof = k => { const hide = k === 'top'; for (const g of ['roof', 'ceil']) if (S.groups[g]) S.groups[g].visible = !hide; R.shadowMap.needsUpdate = true; };
+      let full = !tex; if (tex) S.root.add(Mebel.place(THREE, lib, Mebel.A.filter(i => i[1] < -.3)));
+      const rest = async () => { if (full) return; full = true; msg.textContent = 'Расставляю мебель…'; try { const l = await Mebel.load(THREE, L, 'mod/', Mebel.KEYS.filter(k => !lib[k])); S.root.add(Mebel.place(THREE, { ...lib, ...l }, Mebel.A.filter(i => i[1] >= -.3))); msg.textContent = ''; R.shadowMap.needsUpdate = true; paint(); } catch { full = false; msg.textContent = ''; } };
+      const roof = k => { if (k === 'top') rest(); const hide = k === 'top'; for (const g of ['roof', 'ceil']) if (S.groups[g]) S.groups[g].visible = !hide; R.shadowMap.needsUpdate = true; };
       const go = (k, now) => { M3.cam = k; roof(k); press('[data-cam]', b => b.dataset.cam === k); const q = pose(k); if (now || still) { cam.position.copy(q.p); oc.target.copy(q.t); oc.update(); paint(); return; } anim = { p0: cam.position.clone(), t0: oc.target.clone(), ...q, s: performance.now() }; };
       size(); go('terrasa', true); new ResizeObserver(size).observe(box);
       const loop = n => {
@@ -39,12 +46,12 @@
   }
 
   /* ---------- панорамы: равнопромежуточная картинка на весь экран ---------- */
-  const P = { yaw: 0, pitch: 0, id: null };
+  const P = { yaw: 0, pitch: 0, id: null }; let WK = null; // WK: прогулка, когда она открыта
   const ROOM = { liv: 'gostinaya', kit: 'kuhnya', mas: 'spalnya1', b2: 'spalnya2', b3: 'spalnya3', bat: 'vannaya' };
   const spot = id => Scene3D.SPOTS.find(s => s.id === id);
   function startPano() {
     const cv = $('#vp canvas'), msg = $('#mp'), gl = cv.getContext('webgl2', { antialias: false }); let tex = null, dirty = false;
-    const cone = () => { const s = spot(P.id), m = $('#map .cone'); if (!m) return; const [x, y] = s.p, r = 2.1, h = .5, q = k => [(x + r * Math.sin(P.yaw + k)).toFixed(2), (-(y + r * Math.cos(P.yaw + k))).toFixed(2)]; m.setAttribute('d', `M${x} ${-y}L${q(-h)}A${r} ${r} 0 0 1 ${q(h)}Z`); $('#map .me').setAttribute('cx', x); $('#map .me').setAttribute('cy', -y); };
+    const cone = () => { const s = spot(P.id), m = $('#map .cone'); if (!m || !s && !WK) return; const [x, y] = WK ? [WK.me.x, WK.me.y] : s.p, r = 2.1, h = .5, q = k => [(x + r * Math.sin(P.yaw + k)).toFixed(2), (-(y + r * Math.cos(P.yaw + k))).toFixed(2)]; m.setAttribute('d', `M${x} ${-y}L${q(-h)}A${r} ${r} 0 0 1 ${q(h)}Z`); $('#map .me').setAttribute('cx', x); $('#map .me').setAttribute('cy', -y); };
     if (!gl) { msg.textContent = ''; cv.replaceWith(Object.assign(document.createElement('img'), { id: 'flat', alt: 'Круговой вид комнаты', style: 'width:100%;height:100%;object-fit:cover' })); }
     const pr = gl && (() => {
       const sh = (t, s) => { const o = gl.createShader(t); gl.shaderSource(o, s); gl.compileShader(o); return o; }, p = gl.createProgram();
@@ -56,7 +63,7 @@
     const draw = () => { requestAnimationFrame(draw); if (!dirty || !tex) return; dirty = false; const d = Math.min(devicePixelRatio, 2), w = Math.round(cv.clientWidth * d), h = Math.round(cv.clientHeight * d); if (cv.width !== w || cv.height !== h) { cv.width = w; cv.height = h; } gl.viewport(0, 0, w, h); gl.uniform4f(pr.k, P.yaw, P.pitch, half(), w / h); gl.uniform1f(pr.s, 1); gl.drawArrays(gl.TRIANGLES, 0, 3); cone(); };
     const paint = () => { dirty = true; };
     const show = async id => {
-      if (P.id === id) return; const s = spot(id); P.id = id; P.yaw = Math.atan2(s.look[0] - s.p[0], s.look[1] - s.p[1]); P.pitch = -.2;
+      if (WK) { WK.go(id); WK.cv.focus({ preventScroll: true }); return; } if (P.id === id) return; const s = spot(id); P.id = id; P.yaw = Math.atan2(s.look[0] - s.p[0], s.look[1] - s.p[1]); P.pitch = -.2;
       press('#rooms button', b => b.dataset.id === id); $$('#map .go').forEach(r => r.classList.toggle('on', r.dataset.id === id)); cone();
       if (!gl) { $('#flat').src = img('pano-' + id); return; }
       msg.textContent = 'Открываю: ' + s.n.toLowerCase() + '…'; const im = new Image(); im.src = img('pano-' + id);
@@ -65,8 +72,23 @@
     };
     $('#rooms').innerHTML = Scene3D.SPOTS.map(s => `<button data-id="${s.id}">${s.n}</button>`).join(''); $$('#rooms button').forEach(b => b.onclick = () => show(b.dataset.id));
     const t = v.terrace.d, W = House.W, rc = (r, c, ex = '') => `<rect x="${r[0]}" y="${-r[3]}" width="${r[2] - r[0]}" height="${r[3] - r[1]}" class="${c}" ${ex}/>`;
-    $('#map').innerHTML = `<svg class="map" viewBox="${-t - .5} ${-W - .3} ${v.L + t + .8} ${W + .6}" role="img" aria-label="Где вы стоите и куда смотрите">` + rc([-t - .3, -.2, -.1, W + .2], 'd go', 'data-id="terrasa"') + v.rooms.map(r => r.r.map(q => rc(q, 'r' + (ROOM[r.id] ? ' go' : ''), ROOM[r.id] ? `data-id="${ROOM[r.id]}"` : '')).join('')).join('') + `<path class="cone"/><circle class="me" r=".28"/></svg>`;
-    $$('#map .go').forEach(r => r.onclick = () => show(r.dataset.id));
+    $('#map').innerHTML = `<svg class="map" viewBox="${-t - .5} ${-W - .3} ${v.L + t + .8} ${W + .6}" role="img" aria-label="Где вы стоите и куда смотрите">` + rc([-t - .3, -.2, -.1, W + .2], 'd go', 'data-id="terrasa" data-z="ter"') + v.rooms.map(r => r.r.map(q => rc(q, 'r' + (ROOM[r.id] ? ' go' : ''), `data-z="${r.id}"` + (ROOM[r.id] ? ` data-id="${ROOM[r.id]}"` : ''))).join('')).join('') + `<path class="cone"/><circle class="me" r=".28"/></svg>`;
+    $$('#map .go').forEach(r => r.onclick = () => WK || show(r.dataset.id));
+    $('#map svg').onclick = e => { if (!WK) return; const p = new DOMPoint(e.clientX, e.clientY).matrixTransform($('#map svg').getScreenCTM().inverse()); WK.to(p.x, -p.y); WK.cv.focus({ preventScroll: true }); };
+    /* прогулка: грузится только по кнопке */
+    const btn = $('#go3'), walk = $('.walk'), touch = matchMedia('(pointer: coarse)').matches;
+    btn.onclick = async () => {
+      if (WK || btn.disabled) return; btn.disabled = true; btn.textContent = 'Открываю дверь…'; const host = Object.assign(document.createElement('div'), { className: 'host', style: 'visibility:hidden' }); $('#vp canvas, #flat').after(host);
+      try {
+        await libs();
+        const w = await Walk.start(THREE, host, { at: P.id || 'gostinaya', region: reg, step: (f, m) => { btn.style.setProperty('--p', Math.round(f * 100) + '%'); if (m) btn.textContent = m + '…'; }, onroom: (id, n) => { $('#now').textContent = n; const q = id === 'ter' ? 'terrasa' : ROOM[id]; press('#rooms button', b => b.dataset.id === q); $$('#map .r, #map .d').forEach(r => r.classList.toggle('on', r.dataset.z === id)); }, onmove: me => { P.yaw = me.yaw; cone(); } });
+        WK = w; host.style.visibility = ''; $('#enter').remove(); $('#now').hidden = $('#full').hidden = false; $('#vp').firstElementChild.style.display = 'none'; tex = null; w.paint(); w.cv.focus({ preventScroll: true }); window.walk3d = w; cone();
+        $('#hint').textContent = touch ? 'Коснитесь пола, и вы подойдёте туда. Проведите пальцем, чтобы осмотреться. Двери открываются сами.' : 'Идите стрелками или клавишами W A S D, осматривайтесь мышью. Можно щёлкнуть по полу или по плану, и вы подойдёте туда. Двери открываются сами.';
+      } catch (e) { console.warn(e); host.remove(); $('#enter').remove(); $('#hint').textContent = 'Прогулка на этом устройстве не открылась. Круговые снимки комнат работают: выберите комнату кнопкой.'; }
+    };
+    if (btn.dataset.want) btn.onclick();
+    const big = on => { walk.classList.toggle('big', on); document.documentElement.style.overflow = on ? 'hidden' : ''; $('#full').textContent = on ? 'Закрыть' : 'На весь экран'; if (on) walk.requestFullscreen?.().catch(() => {}); else if (document.fullscreenElement) document.exitFullscreen().catch(() => {}); if (WK) WK.cv.focus({ preventScroll: true }); };
+    $('#full').onclick = () => big(!walk.classList.contains('big')); addEventListener('keydown', e => { if (e.key === 'Escape' && walk.classList.contains('big')) big(false); }); document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && walk.classList.contains('big')) big(false); });
     if (gl) {
       let last = null; const mv = (dx, dy) => { const k = 2 * half() / cv.clientHeight; P.yaw -= dx * k; P.pitch = Math.max(-1.2, Math.min(1.2, P.pitch + dy * k)); paint(); };
       cv.onpointerdown = e => { last = [e.clientX, e.clientY]; cv.setPointerCapture(e.pointerId); }; cv.onpointermove = e => { if (!last) return; mv(e.clientX - last[0], e.clientY - last[1]); last = [e.clientX, e.clientY]; }; cv.onpointerup = cv.onpointercancel = () => { last = null; };
@@ -145,5 +167,7 @@
   $$('[data-reg]').forEach(b => b.onclick = () => { reg = b.dataset.reg; fill(); });
   fill();
   const lazy = (el, f) => new IntersectionObserver((e, o) => { if (e.some(x => x.isIntersecting)) { o.disconnect(); setTimeout(f, 30); } }, { rootMargin: '500px' }).observe(el);
+  $('#go3').onclick = e => { e.target.dataset.want = 1; e.target.textContent = 'Открываю дверь…'; }; // нажали раньше, чем всё собралось
   lazy($('#v3'), start3d); lazy($('#vp'), startPano);
+  $('#cred').ontoggle = async () => { if ($('#credl').innerHTML) return; try { const { mod, tex } = await (await fetch('mod/avtory.json')).json(), e = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]); $('#credl').innerHTML = `<p style="margin-top:12px">Все модели бесплатные, лицензия <a href="https://creativecommons.org/licenses/by/4.0/deed.ru">CC BY 4.0</a>: их можно брать и менять, если назвать автора. Мы сжали их и поправили размеры. Кухонные шкафы, гардеробы, котёл, бак и текстиль нарисованы для этого дома.</p><ul>${mod.map(m => `<li>${e(m.n)}: ${m.u ? `<a href="${e(m.u)}">${e(m.a)}</a>` : e(m.a)}</li>`).join('')}</ul><p>${e(tex)}</p>`; } catch { $('#credl').textContent = 'Список не загрузился. Обновите страницу.'; } };
 }

@@ -33,7 +33,10 @@ section+section{border-top:1px solid var(--line)}
 .ctl{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between}
 .pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr));gap:24px;margin-top:32px}figure{margin:0}figure img{display:block;width:100%;height:auto;aspect-ratio:16/9;border-radius:8px;background:var(--soft)}figcaption{margin-top:8px;color:var(--mut);font-size:15px}
 .walk{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:20px;align-items:start}.walk aside{padding-top:20px}.map{display:block;width:100%;height:auto}.map .r{fill:var(--p-floor);stroke:var(--p-part);stroke-width:.12}.map .d{fill:var(--p-deck);stroke:var(--p-board);stroke-width:.08}.map .go{cursor:pointer}.map .go:hover,.map .on{fill:light-dark(#f7d9c4,#6b3d1f)}.map .cone{fill:var(--acc);opacity:.35;pointer-events:none}.map .me{fill:var(--acc);pointer-events:none}
-@media(max-width:860px){.walk{grid-template-columns:1fr;gap:12px}.walk aside{padding-top:0;max-width:340px}}
+.enter{position:absolute;inset:auto 0 0;display:grid;justify-items:center;gap:6px;padding:48px 16px 18px;background:linear-gradient(transparent,#0009);color:#fff;text-align:center;font-size:15px}.enter button{font-size:19px;min-height:54px;padding:12px 30px;background:#fff;color:#1c2225;border-color:#fff}.enter button:disabled{cursor:default;min-width:240px;background:linear-gradient(90deg,#f2b48b var(--p,0%),#fff var(--p,0%))}
+.now{position:absolute;left:12px;top:12px;padding:6px 12px;border-radius:6px;background:#15191bcc;color:#fff;font-weight:600;pointer-events:none}.full{position:absolute;right:12px;top:12px;background:#15191bcc;color:#fff;border-color:transparent}.host{position:absolute;inset:0}#hint{margin-bottom:12px;padding:0}
+.walk.big{position:fixed;inset:0;z-index:50;max-width:none;margin:0;padding:12px;background:var(--bg);align-items:stretch}.walk.big>div{display:flex;flex-direction:column;gap:8px;min-height:0}.walk.big .view{flex:1;height:auto;min-height:0;margin:0}.walk.big #hint{display:none}.walk.big aside{padding-top:0}
+@media(max-width:860px){.walk{grid-template-columns:1fr;gap:12px}.walk.big{padding:0}.walk.big aside{display:none}.walk.big .view{border-radius:0}.walk.big .seg{flex-wrap:nowrap;overflow-x:auto;padding:0 8px 8px}.walk.big .seg button{flex:none}.walk aside{padding-top:0;max-width:340px}}
 .scroll{overflow-x:auto;margin-block:20px}.scroll .plan{width:100%;height:auto}#planbox .plan,#kplan .plan{min-width:860px}.t3 td{padding-left:14px}.t3 tr:last-child td{white-space:normal}#secbox .plan{min-width:680px;max-width:1000px}
 .fac{width:100%;height:auto}.facs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 40px;margin-top:20px}.facs>div{overflow-x:auto}.facs .fac{min-width:440px}.facs .long{grid-column:1/-1}.facs .long .fac{min-width:860px}@media(max-width:760px){.facs{grid-template-columns:1fr}}.facs h3{margin-bottom:6px;position:sticky;left:0}
 .three{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:32px 40px;margin-top:28px}.three>div>p{margin-top:6px;font-size:15px;color:var(--mut)}
@@ -47,7 +50,7 @@ ul,ol.steps{margin:12px 0 0;padding-left:1.2em}li{margin-bottom:8px}.pie li{marg
 </style></head><body>
 <img class="hero" id="hero" src="img/fasad-den.jpg" width="1920" height="1080" alt="Одноэтажный дом с двускатной крышей: терраса под навесом, деревянная стена, большой стеклянный портал">
 <header><h1>Дом «Тихое крыло»</h1>
-<p class="lead">Один этаж, три спальни и терраса под общей крышей для семьи из 3–4 человек. Спальни отделены коридором: пока в гостиной смотрят телевизор, в комнатах тихо.</p>
+<p class="lead">Один этаж, две спальни, детская и терраса под общей крышей для семьи из 3–4 человек. Спальни отделены коридором: пока в гостиной смотрят телевизор, в комнатах тихо.</p>
 <dl class="facts" id="facts"></dl>
 <p class="warn">Это эскиз: по нему можно понять дом и собрать сметы, но нельзя строить. Рабочий проект, геологию, расчёт фундамента, крыши и сейсмики делает лицензированный проектировщик.</p></header>
 <div class="bar"><div><span id="barl">Показать для</span><span class="seg" role="group" aria-labelledby="barl"><button data-reg="mo">Подмосковья</button><button data-reg="yug">Юга</button></span></div></div>
@@ -58,8 +61,8 @@ ul,ol.steps{margin:12px 0 0;padding-left:1.2em}li{margin-bottom:8px}.pie li{marg
 <div class="ctl"><span class="seg" role="group" aria-label="Вид"><button data-cam="terrasa">Терраса</button><button data-cam="vhod">Вход</button><button data-cam="top">Без крыши</button></span><p class="mut">Участок, деревья и мебель условные.</p></div>
 <div class="pair"><figure><img src="img/vhod.jpg" width="1920" height="1080" loading="lazy" alt="Сторона входа: дверь в деревянной вставке, небольшие окна санузлов, дорожка"><figcaption>Вход. Здесь собраны кухня, котельная и ванная.</figcaption></figure><figure><img src="img/vecher.jpg" width="1920" height="1080" loading="lazy" alt="Дом вечером: свет в гостиной и на террасе"><figcaption>Терраса вечером. Она под общей крышей, без отдельного навеса.</figcaption></figure></div></section>
 <section id="vnutri"><h2>Дом внутри</h2>
-<p class="lead">Встаньте в комнату и осмотритесь. Комнату можно выбрать кнопкой или на плане.</p>
-<div class="walk"><div><div class="view" id="vp"><canvas tabindex="0" role="img" aria-label="Круговой вид комнаты, поворачивается стрелками"></canvas><p class="msg" id="mp"></p></div><div class="seg" id="rooms" role="group" aria-label="Комната"></div></div><aside id="map"></aside></div></section>
+<p class="lead">Войдите и пройдитесь по комнатам. Мебель и техника это готовые модели, расставленные по размерам плана.</p>
+<div class="walk"><div><div class="view" id="vp"><canvas tabindex="0" role="img" aria-label="Круговой вид комнаты, поворачивается стрелками"></canvas><p class="msg" id="mp"></p><div class="enter" id="enter"><button id="go3">Войти в дом</button><p id="go3t">Загрузится около 9 МБ</p></div><p class="now" id="now" hidden></p><button class="full" id="full" hidden>На весь экран</button></div><p class="key" id="hint">Пока это круговые снимки: выберите комнату и осмотритесь.</p><div class="seg" id="rooms" role="group" aria-label="Комната"></div></div><aside id="map"></aside></div></section>
 <section id="plan"><h2>План с размерами</h2>
 <p class="lead">Простой прямоугольник без выступов: короче стены, меньше стыков, проще крыша. Кухня, котельная и санузлы стоят рядом, поэтому трубы короткие.</p>
 <div class="scroll" id="planbox" tabindex="0" role="region" aria-label="План дома"></div>
@@ -88,13 +91,13 @@ ul,ol.steps{margin:12px 0 0;padding-left:1.2em}li{margin-bottom:8px}.pie li{marg
 <h3>Что остаётся на потом</h3><ul id="klater"></ul></div></div></section>
 <section id="ekonomiya"><h2>Как не выйти за бюджет</h2>
 <div class="three"><div><h3>Сэкономить</h3><ul id="save"></ul></div>
-<div><h3>Отложить</h3><ul><li>Чистовую отделку второй и третьей спальни.</li><li>Настил террасы. Крышу и опоры над ней делают сразу.</li><li>Кухню и встроенные шкафы: на первое время подойдут простые.</li><li>Деревянную вставку у входа, пока вместо неё металл.</li></ul></div>
+<div><h3>Отложить</h3><ul><li>Чистовую отделку второй спальни и детской.</li><li>Настил террасы. Крышу и опоры над ней делают сразу.</li><li>Кухню и встроенные шкафы: на первое время подойдут простые.</li><li>Деревянную вставку у входа, пока вместо неё металл.</li></ul></div>
 <div><h3>Не трогать</h3><ul><li>Геологию и фундамент.</li><li>Гидроизоляцию, пароизоляцию и утепление.</li><li>Вентиляцию крыши и зазоры в стенах.</li><li>Трубы и кабели, которые закроют навсегда.</li><li>Приёмку стен до обшивки: потом брак не увидеть.</li></ul></div></div></section>
 <section id="dalshe"><h2>Что дальше</h2>
 <div class="two"><div><h3>Ваши шаги</h3><ol class="steps"><li>Выбрать регион и участок. До задатка проверить границы, зону затопления, газ и столбы рядом.</li><li>Заказать геологию участка. От неё зависит плита.</li><li>Отдать эскиз проектировщику. Для сравнения есть <a href="https://xn--d1aqf.xn--p1ai/urban/">24 бесплатных проекта ДОМ.РФ</a>, 15 из них деревянные.</li><li>Собрать 2–3 сметы на один и тот же проект и ведомость.</li></ol></div>
 <div><h3>Вопросы проектировщику</h3><ul><li>Толщина и армирование плиты под ваш грунт.</li><li>Фермы на весь дом шириной 8 м и навес террасы под местный снег и ветер.</li><li>Проём портала 3,6 м: какая балка нужна над ним.</li><li id="qs"></li><li>Пожарные расстояния до соседних домов: 8 м до каменного, 10 м до такого же каркаса с негорючей обшивкой ◐.</li><li>Можно ли оставить дерево на стене террасы, не меняя пожарный класс дома.</li></ul></div></div></section>
 </main>
-<footer class="key"><p>Нормы и цены собраны в исследовании от 23.12.2026. Объёмы посчитаны по этой модели дома, запас на обрезку не добавлен.</p></footer>
+<footer class="key"><details id="cred"><summary>Откуда модели мебели и материалы</summary><div id="credl"></div></details><p style="margin-top:12px">Нормы и цены собраны в исследовании от 23.12.2026. Объёмы посчитаны по этой модели дома, запас на обрезку не добавлен.</p></footer>
 <script src="lib/three.min.js"></script>
 <script src="lib/OrbitControls.js"></script>
 <script src="house.js"></script><script src="draw.js"></script><script src="scene.js"></script><script src="app.js"></script>
