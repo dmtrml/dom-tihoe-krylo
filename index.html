@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<title>Дом «Тихое крыло»</title>
+<meta name="robots" content="noindex,nofollow">
+<meta name="description" content="Эскиз одноэтажного каркасного дома: 3D, панорамы комнат, чертежи, объёмы и вилка стоимости.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+@font-face{font-family:Geologica;font-weight:500;font-display:swap;src:url(lib/geologica-latin-500.woff2) format('woff2');unicode-range:U+0000-00FF,U+2000-206F,U+20AC,U+2122,U+2212}
+@font-face{font-family:Geologica;font-weight:500;font-display:swap;src:url(lib/geologica-cyrillic-500.woff2) format('woff2');unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:Geologica;font-weight:700;font-display:swap;src:url(lib/geologica-latin-700.woff2) format('woff2');unicode-range:U+0000-00FF,U+2000-206F,U+20AC,U+2122,U+2212}
+@font-face{font-family:Geologica;font-weight:700;font-display:swap;src:url(lib/geologica-cyrillic-700.woff2) format('woff2');unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"Golos Text";font-weight:400;font-display:swap;src:url(lib/golos-latin-400.woff2) format('woff2');unicode-range:U+0000-00FF,U+2000-206F,U+20AC,U+2122,U+2212}
+@font-face{font-family:"Golos Text";font-weight:400;font-display:swap;src:url(lib/golos-cyrillic-400.woff2) format('woff2');unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+@font-face{font-family:"Golos Text";font-weight:600;font-display:swap;src:url(lib/golos-latin-600.woff2) format('woff2');unicode-range:U+0000-00FF,U+2000-206F,U+20AC,U+2122,U+2212}
+@font-face{font-family:"Golos Text";font-weight:600;font-display:swap;src:url(lib/golos-cyrillic-600.woff2) format('woff2');unicode-range:U+0301,U+0400-045F,U+0490-0491,U+04B0-04B1,U+2116}
+:root{color-scheme:light dark;--bg:light-dark(#fff,#15191b);--ink:light-dark(#1c2225,#eceeed);--mut:light-dark(#5a6468,#a3adb0);--line:light-dark(#d5dadb,#343c3f);--acc:light-dark(#b4531a,#ef9a5f);--soft:light-dark(#f1f3f3,#1f2528);--head:#262d30;
+--p-wall:light-dark(#262d30,#cfd6d8);--p-part:light-dark(#5b666a,#8d999d);--p-floor:light-dark(#fff,#1b2023);--p-wet:light-dark(#e4eff3,#22333a);--p-deck:light-dark(#f0dcc7,#4a3524);--p-board:light-dark(#e0c5a8,#5b432f);--p-ink:var(--ink);--p-fu:light-dark(#9aa5a8,#6d797d);--p-glass:light-dark(#1f88b5,#6cc4ea);--p-dim:light-dark(#4b565a,#b4bec1);--p-acc:var(--acc)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}html{scroll-padding-top:76px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Golos Text",Arial,sans-serif;overflow-x:clip}
+header,section,footer{padding:clamp(32px,4.5vw,64px) max(5vw,16px)}header>*,section>*,footer>*,.bar>*{max-width:1240px;margin-inline:auto}
+h1,h2,h3{font-family:Geologica,Arial,sans-serif;line-height:1.1;margin:0;text-wrap:balance}h1{font-size:clamp(34px,5.4vw,60px);font-weight:700}h2{font-size:clamp(26px,3.4vw,38px)}h3{font-size:19px;font-weight:500}
+p{margin:0}.lead{max-width:66ch;margin-top:12px;margin-inline:auto;padding-right:max(0px,100% - 66ch);max-width:1240px}.mut,.key{color:var(--mut)}.key{font-size:15px;padding-right:max(0px,100% - 80ch)}a{color:var(--acc)}
+.hero{display:block;width:100%;height:min(74vh,56.25vw);min-height:280px;object-fit:cover;object-position:32% 60%;background:var(--head)}
+header{background:var(--head);color:#fff}header .lead{color:#d9dfe0;font-size:clamp(17px,1.6vw,20px)}
+.facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,42%),1fr));gap:20px 28px;margin:28px auto 0}.facts dt{color:#b3bec1;font-size:15px}.facts dd{margin:0;font:500 clamp(20px,2.2vw,26px)/1.25 Geologica,Arial,sans-serif}
+.warn{border-top:1px solid #4a555a;margin-top:28px!important;padding-top:18px;color:#d9dfe0}
+section+section{border-top:1px solid var(--line)}
+.bar{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line);padding:8px max(5vw,16px)}.bar>div{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center}
+.seg{display:inline-flex;flex-wrap:wrap;gap:6px}button{font:600 16px/1.2 "Golos Text",Arial,sans-serif;min-height:44px;padding:8px 16px;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink);cursor:pointer}button:hover{border-color:var(--ink)}button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}button:focus-visible,canvas:focus-visible,a:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.view{position:relative;margin-block:20px 12px;background:var(--soft);border-radius:8px;overflow:hidden;height:clamp(320px,64vh,640px)}.view canvas{display:block;width:100%;height:100%;cursor:grab;touch-action:pan-y}.view canvas:active{cursor:grabbing}.view .msg{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;color:var(--mut);pointer-events:none}.view .msg:empty{display:none}
+.zoom{position:absolute;right:12px;bottom:12px;display:grid;gap:6px}.zoom button{width:44px;padding:0;font-size:22px}
+.ctl{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(420px,100%),1fr));gap:24px;margin-top:32px}figure{margin:0}figure img{display:block;width:100%;height:auto;aspect-ratio:16/9;border-radius:8px;background:var(--soft)}figcaption{margin-top:8px;color:var(--mut);font-size:15px}
+.walk{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:20px;align-items:start}.walk aside{padding-top:20px}.map{display:block;width:100%;height:auto}.map .r{fill:var(--p-floor);stroke:var(--p-part);stroke-width:.12}.map .d{fill:var(--p-deck);stroke:var(--p-board);stroke-width:.08}.map .go{cursor:pointer}.map .go:hover,.map .on{fill:light-dark(#f7d9c4,#6b3d1f)}.map .cone{fill:var(--acc);opacity:.35;pointer-events:none}.map .me{fill:var(--acc);pointer-events:none}
+@media(max-width:860px){.walk{grid-template-columns:1fr;gap:12px}.walk aside{padding-top:0;max-width:340px}}
+.scroll{overflow-x:auto;margin-block:20px}.scroll .plan{width:100%;height:auto}#planbox .plan,#kplan .plan{min-width:860px}.t3 td{padding-left:14px}.t3 tr:last-child td{white-space:normal}#secbox .plan{min-width:680px;max-width:1000px}
+.fac{width:100%;height:auto}.facs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 40px;margin-top:20px}.facs>div{overflow-x:auto}.facs .fac{min-width:440px}.facs .long{grid-column:1/-1}.facs .long .fac{min-width:860px}@media(max-width:760px){.facs{grid-template-columns:1fr}}.facs h3{margin-bottom:6px;position:sticky;left:0}
+.three{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:32px 40px;margin-top:28px}.three>div>p{margin-top:6px;font-size:15px;color:var(--mut)}
+.pie{list-style:none;margin:16px 0 0;padding:0;border-block:2px solid var(--ink)}.pie li{display:grid;grid-template-columns:96px 1fr;gap:14px;align-items:center}.pie svg{display:block;width:96px}.pie li+li{border-top:1px solid var(--line)}.pie span{font-size:15px;line-height:1.3;padding-block:4px}
+table{width:100%;border-collapse:collapse;margin-top:20px}th,td{text-align:left;vertical-align:top;padding:11px 0;border-top:1px solid var(--line)}thead th{border-top:0;color:var(--mut);font-weight:400;font-size:15px}th{font-weight:400}td{white-space:nowrap;text-align:right;font-weight:600;padding-left:20px;font-variant-numeric:tabular-nums}thead th:last-child{text-align:right}tbody small{display:block;font-size:15px;line-height:1.45;color:var(--mut);max-width:70ch}td small{font-weight:400}tr.sum th,tr.sum td{border-top:2px solid var(--ink);font-weight:600}tbody tr:last-child>*{border-bottom:1px solid var(--line)}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(480px,100%),1fr));gap:32px 56px;margin-top:8px}.two h3{margin-top:20px}
+ul,ol.steps{margin:12px 0 0;padding-left:1.2em}li{margin-bottom:8px}.pie li{margin:0}.pie .c-gap,.pie .c-attic{fill:var(--soft)}.plan .dt{paint-order:stroke;stroke:var(--bg);stroke-width:7px;stroke-linejoin:round}
+.bars{display:grid;gap:14px;margin-block:24px 12px}.bars h3{margin-top:10px}.row{display:grid;grid-template-columns:minmax(0,17em) minmax(0,1fr);gap:4px 16px;align-items:center}
+.tr{position:relative;height:30px;background:linear-gradient(var(--line),var(--line)) 0 50%/100% 1px no-repeat}.tr i{position:absolute;top:4px;height:22px;background:var(--p-part)}.tr i.m{background:var(--acc)}.tr b{position:absolute;top:3px;background:var(--bg);padding-inline:3px;font-weight:600;font-size:15px;white-space:nowrap}.tr u{position:absolute;top:0;bottom:0;border-left:2px dashed var(--ink);opacity:.5}.axis{height:24px;background:none}.axis b{font-weight:400;color:var(--mut);transform:translateX(-50%)}
+@media(max-width:700px){.wide{display:none}.bar button{padding-inline:12px}.view{height:clamp(300px,48vh,420px)}.row{grid-template-columns:1fr}.hero{height:62vw}}
+</style></head><body>
+<img class="hero" id="hero" src="img/fasad-den.jpg" width="1920" height="1080" alt="Одноэтажный дом с двускатной крышей: терраса под навесом, деревянная стена, большой стеклянный портал">
+<header><h1>Дом «Тихое крыло»</h1>
+<p class="lead">Один этаж, три спальни и терраса под общей крышей для семьи из 3–4 человек. Спальни отделены коридором: пока в гостиной смотрят телевизор, в комнатах тихо.</p>
+<dl class="facts" id="facts"></dl>
+<p class="warn">Это эскиз: по нему можно понять дом и собрать сметы, но нельзя строить. Рабочий проект, геологию, расчёт фундамента, крыши и сейсмики делает лицензированный проектировщик.</p></header>
+<div class="bar"><div><span id="barl">Показать для</span><span class="seg" role="group" aria-labelledby="barl"><button data-reg="mo">Подмосковья</button><button data-reg="yug">Юга</button></span></div></div>
+<main>
+<section id="snaruzhi"><h2>Дом снаружи</h2>
+<p class="lead">Поверните дом мышью или пальцем. Кнопка «Без крыши» открывает комнаты. Планировка в обоих регионах одна, меняются цвет, ставни и толщина стен.</p>
+<div class="view" id="v3"><canvas tabindex="0" role="img" aria-label="Объёмная модель дома, поворачивается стрелками"></canvas><p class="msg" id="m3">Собираю модель…</p><div class="zoom"><button data-z=".85" aria-label="Приблизить">+</button><button data-z="1.18" aria-label="Отдалить">−</button></div></div>
+<div class="ctl"><span class="seg" role="group" aria-label="Вид"><button data-cam="terrasa">Терраса</button><button data-cam="vhod">Вход</button><button data-cam="top">Без крыши</button></span><p class="mut">Участок, деревья и мебель условные.</p></div>
+<div class="pair"><figure><img src="img/vhod.jpg" width="1920" height="1080" loading="lazy" alt="Сторона входа: дверь в деревянной вставке, небольшие окна санузлов, дорожка"><figcaption>Вход. Здесь собраны кухня, котельная и ванная.</figcaption></figure><figure><img src="img/vecher.jpg" width="1920" height="1080" loading="lazy" alt="Дом вечером: свет в гостиной и на террасе"><figcaption>Терраса вечером. Она под общей крышей, без отдельного навеса.</figcaption></figure></div></section>
+<section id="vnutri"><h2>Дом внутри</h2>
+<p class="lead">Встаньте в комнату и осмотритесь. Комнату можно выбрать кнопкой или на плане.</p>
+<div class="walk"><div><div class="view" id="vp"><canvas tabindex="0" role="img" aria-label="Круговой вид комнаты, поворачивается стрелками"></canvas><p class="msg" id="mp"></p></div><div class="seg" id="rooms" role="group" aria-label="Комната"></div></div><aside id="map"></aside></div></section>
+<section id="plan"><h2>План с размерами</h2>
+<p class="lead">Простой прямоугольник без выступов: короче стены, меньше стыков, проще крыша. Кухня, котельная и санузлы стоят рядом, поэтому трубы короткие.</p>
+<div class="scroll" id="planbox" tabindex="0" role="region" aria-label="План дома"></div>
+<p class="key">Размеры в метрах. Синие линии это стекло, голубым залиты прихожая, котельная и санузлы, оранжевый пунктир это край крыши. Террасу лучше развернуть на юг или юго-восток: тогда спальни смотрят на восток, а вход на запад.</p></section>
+<section id="fasady"><h2>Фасады</h2><p class="lead" id="fact"></p><div class="facs" id="facs"></div></section>
+<section id="razrez"><h2>Разрез и слои</h2>
+<p class="lead">Дом разрезан поперёк: слева спальня, посередине коридор, справа котельная. Буквы показывают, где находятся слои, расписанные ниже.</p>
+<div class="scroll" id="secbox" tabindex="0" role="region" aria-label="Поперечный разрез"></div>
+<div class="three" id="pies"></div>
+<p class="key" style="margin-top:24px">Слои показаны по порядку, тонкие увеличены. Два воздушных зазора по 25 мм в стене обязательны: они выводят влагу. Толщины предварительные, их подтверждает расчёт.</p></section>
+<section id="objem"><h2>Ведомость объёмов</h2>
+<p class="lead">Отправьте эти строки каждому подрядчику. Когда объёмы одинаковые, сметы можно сравнивать.</p>
+<div class="two"><div id="q1"></div><div id="q2"></div></div></section>
+<section id="dengi"><h2>Сколько это стоит</h2>
+<p class="lead" id="verdict"></p>
+<div class="bars" id="bars"></div>
+<p class="key">Млн ₽, без земли. «Под чистовую» значит, что стены и полы готовы под краску и покрытие. В сумму не входят кухня, мебель, сантехника и ставни. Терраса отдельно в прайсах не названа, на неё нужна смета.</p>
+<div class="two"><div><h3 id="costh"></h3><div id="cost"></div></div><div><h3>Вместе с землёй</h3><div id="land"></div></div></div>
+<p class="key" style="margin-top:20px">Метки: ✔ источник открыт и цифра сверена; ◐ источник открыт, но цифру не перепроверяли; ✱ слабое место, один источник или устная оценка. Цены взяты из исследования от 23.12.2026, это не предложение подрядчика.</p></section>
+<section id="pyat"><h2>Дом поменьше: 60 и 80 м²</h2>
+<p class="lead" id="v5"></p>
+<div class="ctl" style="margin-top:20px"><span class="seg" role="group" aria-label="Размер дома"><button data-k="K60">60 м²</button><button data-k="K80">80 м²</button></span><p class="mut" id="knote"></p></div>
+<div class="scroll" id="kplan" tabindex="0" role="region" aria-label="План компактного дома"></div>
+<div class="two"><div><h3>Что входит в сумму</h3><div id="k5"></div><p class="key" style="margin-top:12px" id="k5n"></p></div>
+<div><figure style="margin-top:20px"><img id="kimg" src="img/dom-60.jpg" width="1920" height="1080" loading="lazy" alt="Компактный дом с той же двускатной крышей и террасой"><figcaption>Показан с террасой. Её можно построить позже.</figcaption></figure>
+<h3>Что остаётся на потом</h3><ul id="klater"></ul></div></div></section>
+<section id="ekonomiya"><h2>Как не выйти за бюджет</h2>
+<div class="three"><div><h3>Сэкономить</h3><ul id="save"></ul></div>
+<div><h3>Отложить</h3><ul><li>Чистовую отделку второй и третьей спальни.</li><li>Настил террасы. Крышу и опоры над ней делают сразу.</li><li>Кухню и встроенные шкафы: на первое время подойдут простые.</li><li>Деревянную вставку у входа, пока вместо неё металл.</li></ul></div>
+<div><h3>Не трогать</h3><ul><li>Геологию и фундамент.</li><li>Гидроизоляцию, пароизоляцию и утепление.</li><li>Вентиляцию крыши и зазоры в стенах.</li><li>Трубы и кабели, которые закроют навсегда.</li><li>Приёмку стен до обшивки: потом брак не увидеть.</li></ul></div></div></section>
+<section id="dalshe"><h2>Что дальше</h2>
+<div class="two"><div><h3>Ваши шаги</h3><ol class="steps"><li>Выбрать регион и участок. До задатка проверить границы, зону затопления, газ и столбы рядом.</li><li>Заказать геологию участка. От неё зависит плита.</li><li>Отдать эскиз проектировщику. Для сравнения есть <a href="https://xn--d1aqf.xn--p1ai/urban/">24 бесплатных проекта ДОМ.РФ</a>, 15 из них деревянные.</li><li>Собрать 2–3 сметы на один и тот же проект и ведомость.</li></ol></div>
+<div><h3>Вопросы проектировщику</h3><ul><li>Толщина и армирование плиты под ваш грунт.</li><li>Фермы на весь дом шириной 8 м и навес террасы под местный снег и ветер.</li><li>Проём портала 3,6 м: какая балка нужна над ним.</li><li id="qs"></li><li>Пожарные расстояния до соседних домов: 8 м до каменного, 10 м до такого же каркаса с негорючей обшивкой ◐.</li><li>Можно ли оставить дерево на стене террасы, не меняя пожарный класс дома.</li></ul></div></div></section>
+</main>
+<footer class="key"><p>Нормы и цены собраны в исследовании от 23.12.2026. Объёмы посчитаны по этой модели дома, запас на обрезку не добавлен.</p></footer>
+<script src="lib/three.min.js"></script>
+<script src="lib/OrbitControls.js"></script>
+<script src="house.js"></script><script src="draw.js"></script><script src="scene.js"></script><script src="app.js"></script>
+</body></html>
