@@ -85,6 +85,26 @@ const Walk = (() => {
     const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { t: { value: t }, lat: { value: new THREE.Vector2(q.lat[0] * rad, q.lat[1] * rad) }, ce: { value: new THREE.Vector3(LES.c[0], LES.eye, -LES.c[1]) }, ...uni }, vertexShader: 'attribute vec2 ua; varying vec2 vA; varying vec3 vW; void main(){ vA = ua; vW = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: TONE + 'varying vec2 vA; varying vec3 vW; uniform sampler2D t; uniform vec2 lat; uniform vec3 ce; uniform float uK; void main(){ vec3 d = vW - ce; vec4 q = texture2D(t, vec2(vA.x, (atan(d.y, length(d.xz)) - lat.x) / (lat.y - lat.x))); gl_FragColor = vec4(q.rgb * q.rgb * 2. * uK, q.a * vA.y); ' + TOUT + ' }' }));
     m.renderOrder = q.r[0] ? -3 : -2; m.name = 'les-' + k; m.frustumCulled = false; return m;
   }
+  /* лес вокруг вращаемой модели дома: те же две картинки, но камера здесь летает в 7-45 м от дома, поэтому опушка стоит дальше и в несколько рядов: при повороте ряды сдвигаются, сверху за первым видны следующие.
+     ряд: картинка, радиус, сколько раз повторить картинку по кругу и высота (вместе дают рост деревьев 12-15 м), сдвиг, угол земли на картинке, дымка. За домом от солнца всегда освещённая часть картинки. Стена видна только изнутри круга: когда камера за рядом, он тает и дом не закрывает */
+  const OPUSHKA = [['dal', 200, 5, .2, .3, -3.1, .3], ['dal', 130, 4, .28, .04, -3.1, .16], ['dal', 86, 3, .4, -.05, -3.1, .06], ['dal', 58, 2, .55, 0, -3.7, 0], ['blizh', 36, 2, .55, 0, -5.2, 0]];
+  const krai = w => 1 + .13 * Math.sin(2 * w + .6) + .07 * Math.sin(5 * w + 2) + .03 * Math.sin(11 * w); // опушка не по циркулю
+  function around(THREE, les, grass) {
+    const G = new THREE.Group(), rad = Math.PI / 180, n = 160;
+    OPUSHKA.forEach(([k, R, m2, h, turn, low, haze], j) => {
+      const q = LES[k], top = LES.gz + R * h * (Math.tan(q.lat[1] * rad) - Math.tan(low * rad)), g = new THREE.CylinderGeometry(R, R, top - LES.gz, n, 1, true), P = g.attributes.position;
+      for (let i = 0; i < P.count; i++) { const f = krai(Math.atan2(-P.getZ(i), P.getX(i))); P.setX(i, P.getX(i) * f); P.setZ(i, P.getZ(i) * f); }
+      const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { t: { value: les[k === 'dal' ? 0 : 1] }, q: { value: new THREE.Vector4(q.lat[0] * rad, q.lat[1] * rad, Math.tan(low * rad), 1 / (R * h)) }, f: { value: new THREE.Vector4(.89 + m2 * .36 + turn, haze, LES.gz, k === 'dal' ? .5 : .3) }, m: { value: m2 }, ce: { value: new THREE.Vector2(LES.c[0], -LES.c[1]) } },
+        vertexShader: 'varying vec3 vW; varying float vU; void main(){ vU = uv.x; vec4 w = modelMatrix * vec4(position, 1.); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
+        fragmentShader: 'varying vec3 vW; varying float vU; uniform sampler2D t; uniform vec4 q, f; uniform vec2 ce; uniform float m; void main(){ float y = vW.y - f.z; vec4 c = texture2D(t, vec2(f.x - vU * m, (atan(q.z + y * q.w) - q.x) / (q.y - q.x))); vec3 r = mix(c.rgb * c.rgb * 2., vec3(.52, .64, .74), f.y); float s = dot(normalize(vW.xz - cameraPosition.xz), normalize(vW.xz - ce)); gl_FragColor = vec4(r, c.a * smoothstep(0., f.w, y) * smoothstep(.04, .3, s));\n#include <tonemapping_fragment>\n#include <encodings_fragment>\n}' }));
+      m.position.set(LES.c[0], (top + LES.gz) / 2, -LES.c[1]); m.renderOrder = j - 9; m.name = 'opushka-' + R; m.frustumCulled = false; G.add(m);
+    });
+    // земля: у дома прежний газон, к опушке темнее и желтее, дальше лесная подстилка. Числа: радиус, цвет, плотность
+    const p = [], c = [], u = [], I = [], ring = [[20, 1, 1, 1, 0], [30, .8, .82, .62, .85], [46, .62, .6, .4, 1], [60, .22, .26, .16, 1], [240, .2, .26, .17, 1]];
+    ring.forEach(([r, ...q], j) => { for (let i = 0; i <= n; i++) { const w = i / n * 2 * Math.PI, f = r * krai(w), x = LES.c[0] + f * Math.cos(w), z = -LES.c[1] - f * Math.sin(w), k = j * (n + 1) + i, o = k - n - 1; p.push(x, LES.gz + .02, z); c.push(...q); u.push(x, -z); if (j && i) I.push(o - 1, k - 1, o, o, k - 1, k); } });
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(p.map((_, i) => i % 3 === 1 ? 1 : 0), 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 4)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setIndex(I);
+    const m = new THREE.Mesh(g, Object.assign(grass.clone(), { vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide })); m.receiveShadow = true; m.renderOrder = -10; m.name = 'opushka-zemlya'; G.add(m); return G;
+  }
   const lesTex = (THREE, base, phone) => Promise.all(['dal', 'blizh'].map(k => new THREE.TextureLoader().loadAsync(base + 'les/' + k + (phone ? '-m' : '') + '.webp').then(x => { x.wrapS = THREE.RepeatWrapping; x.anisotropy = 4; return x; }))).catch(e => (console.warn('лес не загрузился', e), null)); // без картинок останется прежний участок
 
   /* ================= показ ================= */
@@ -229,5 +249,5 @@ irradiance = bk * vec3(.96, 1., 1.13) * PI;
     return { go, to, hold, me, cv, rd, sc, cam, G, R, S, U, uOut, frame, paint: () => { dirty = 3; }, stop() { alive = false; io.disconnect(); watch.disconnect(); cv.remove(); rd.dispose(); } };
   }
 
-  return { SUN, ESUN, ATLAS, NAMES, zones, near, prep, points, portals, textures, floorGrid, start };
+  return { SUN, ESUN, ATLAS, NAMES, zones, near, prep, points, portals, textures, floorGrid, lesTex, around, start };
 })();

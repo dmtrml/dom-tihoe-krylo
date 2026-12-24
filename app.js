@@ -14,15 +14,15 @@
   const M3 = { S: null, cam: 'terrasa' };
   const CAMS = { terrasa: { p: [-13.2, -10.2, 3.6], t: [3.6, 3.2, 1.6] }, vhod: { p: [-2.6, 22.5, 4], t: [4.6, 4.4, 1.6] }, top: { p: [4.2, -9.5, 17], t: [4.7, 3.3, 0] } };
   async function start3d() {
-    const box = $('#v3'), cv = box.querySelector('canvas'), msg = $('#m3'), small = innerWidth < 760; let tex = null, lib = null, L = null;
-    try { await libs(); L = new THREE.GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder); [tex, lib] = await Promise.all([Walk.textures(THREE), Mebel.load(THREE, L, 'mod/', Mebel.TER)]); } catch (e) { tex = null; console.warn(e); } // без готовых моделей дом всё равно покажется
+    const box = $('#v3'), cv = box.querySelector('canvas'), msg = $('#m3'), small = innerWidth < 760; let tex = null, lib = null, L = null, les = null;
+    try { await libs(); L = new THREE.GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder); [tex, lib, les] = await Promise.all([Walk.textures(THREE), Mebel.load(THREE, L, 'mod/', Mebel.TER), Walk.lesTex(THREE, '', small)]); } catch (e) { tex = null; console.warn(e); } // без готовых моделей дом всё равно покажется
     try {
-      const S = Scene3D.build(THREE, v, { region: reg, leaf: small ? .9 : 1.6, glass: .25, real: !!tex, tex }), R = new THREE.WebGLRenderer({ canvas: cv, antialias: true });
+      const S = Scene3D.build(THREE, v, { region: reg, leaf: small ? .9 : 1.6, glass: .25, real: !!tex, tex, les: !!les }), R = new THREE.WebGLRenderer({ canvas: cv, antialias: true });
       R.setPixelRatio(Math.min(devicePixelRatio, 2)); R.outputEncoding = THREE.sRGBEncoding; R.toneMapping = THREE.ACESFilmicToneMapping; R.toneMappingExposure = .85; R.shadowMap.enabled = true; R.shadowMap.type = THREE.PCFSoftShadowMap; R.shadowMap.autoUpdate = false;
-      const sc = new THREE.Scene(), sky = Scene3D.sky(THREE, { noSun: 1 }); sc.add(S.root); sc.environment = new THREE.PMREMGenerator(R).fromEquirectangular(sky).texture; sc.background = sky;
+      const sc = new THREE.Scene(), sky = Scene3D.sky(THREE, { noSun: 1 }); sc.add(S.root); sc.environment = new THREE.PMREMGenerator(R).fromEquirectangular(sky).texture; sc.background = sky; if (les) sc.add(Walk.around(THREE, les, S.M.grass));
       const sun = new THREE.DirectionalLight('#fff1da', 3.2); sun.position.copy(sky.userData.sun).multiplyScalar(40); sun.position.x += 5; sun.target.position.set(5, 0, -3.6); sc.add(sun, sun.target); sun.castShadow = true;
       const ms = small ? 2048 : 4096; sun.shadow.mapSize.set(ms, ms); Object.assign(sun.shadow.camera, { left: -20, right: 20, top: 20, bottom: -20, near: 1, far: 90 }); sun.shadow.bias = -.0004; sun.shadow.normalBias = .02;
-      const cam = new THREE.PerspectiveCamera(36, 1, .1, 300), oc = new THREE.OrbitControls(cam, cv); Object.assign(oc, { enablePan: false, enableZoom: false, minDistance: 7, maxDistance: 60, maxPolarAngle: 1.53 }); cv.style.touchAction = 'pan-y';
+      const cam = new THREE.PerspectiveCamera(36, 1, .1, 300), oc = new THREE.OrbitControls(cam, cv); Object.assign(oc, { enablePan: false, enableZoom: false, minDistance: 7, maxDistance: 45, maxPolarAngle: 1.53 }); cv.style.touchAction = 'pan-y';
       let dirty = true, anim = null; const paint = () => { dirty = true; }; oc.addEventListener('change', paint);
       const pose = k => { const c = CAMS[k], f = Math.max(1, 1.55 / cam.aspect), t = new THREE.Vector3(c.t[0], c.t[2], -c.t[1]), p = new THREE.Vector3(c.p[0], c.p[2], -c.p[1]).sub(t).multiplyScalar(f).add(t); return { p, t }; };
       const size = () => { const w = box.clientWidth, h = box.clientHeight; if (!w || !h) return; R.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); paint(); };
@@ -39,7 +39,7 @@
       cv.addEventListener('pointerdown', () => { anim = null; });
       const turn = (dx, dy) => { const s = new THREE.Spherical().setFromVector3(cam.position.clone().sub(oc.target)); s.theta += dx; s.phi = Math.min(1.53, Math.max(.1, s.phi + dy)); cam.position.setFromSpherical(s).add(oc.target); oc.update(); paint(); };
       cv.addEventListener('keydown', e => { const k = { ArrowLeft: [-.12, 0], ArrowRight: [.12, 0], ArrowUp: [0, -.08], ArrowDown: [0, .08] }[e.key]; if (k) { e.preventDefault(); anim = null; turn(...k); } });
-      $$('[data-z]').forEach(b => b.onclick = () => { anim = null; const d = cam.position.clone().sub(oc.target); d.setLength(Math.min(60, Math.max(7, d.length() * +b.dataset.z))); cam.position.copy(oc.target).add(d); oc.update(); paint(); });
+      $$('[data-z]').forEach(b => b.onclick = () => { anim = null; const d = cam.position.clone().sub(oc.target); d.setLength(Math.min(45, Math.max(7, d.length() * +b.dataset.z))); cam.position.copy(oc.target).add(d); oc.update(); paint(); });
       $$('[data-cam]').forEach(b => b.onclick = () => go(b.dataset.cam));
       Object.assign(M3, { S, region: r => { S.region(r); R.shadowMap.needsUpdate = true; paint(); } }); M3.region(reg); msg.textContent = ''; requestAnimationFrame(loop); window.view3d = { go, cam, oc, R };
     } catch (e) { cv.style.display = 'none'; msg.textContent = 'Модель здесь не открылась: браузер не поддерживает 3D. Картинки ниже показывают дом с двух сторон.'; $('.zoom').remove(); console.warn(e); }
