@@ -6,7 +6,7 @@ const Mebel = (() => {
   const A = [
     // гостиная
     ['rug1', 3.88, 1.6, 0, 90], ['sofa', 3.33, 1.67, 0, 'E'], ['pil1', 3.0, 2.2, .47, 75, .95, -18], ['pil3', 3.0, 1.02, .47, 100, .95, -18], ['coffee', 4.2, 1.2, 0, 0, .78], ['tvunit', 5.06, 1.5, 0, 'W'], ['tvb', 5.11, 1.5, .6, 'W'], ['vase2', 5.05, 2.15, .6, 20],
-    ['dining', 1.15, 1.65, 0, 90], ['chair', .56, 1.05, 0, 94], ['chair', .54, 1.65, 0, 88], ['chair', .56, 2.25, 0, 90], ['chair', 1.74, 1.05, 0, -88], ['chair', 1.76, 1.65, 0, -94], ['chair', 1.74, 2.25, 0, -90],
+    ['dining', 1.15, 1.65, 0, 90], ['chair', .385, 1.05, 0, 94], ['chair', .43, 1.65, 0, 88], ['chair', .385, 2.25, 0, 90], ['chair', 1.915, 1.05, 0, -88], ['chair', 1.87, 1.65, 0, -94], ['chair', 1.915, 2.25, 0, -90], // угловые стулья ближе нельзя: ножки стола пройдут сквозь сиденья
     ['pendant', 1.15, 1.05, 1.66, 0, 1.5], ['pendant', 1.15, 1.65, 1.66, 40, 1.5], ['pendant', 1.15, 2.25, 1.66, 80, 1.5], ['fruit', 1.15, 1.5, .762, 0, 1.15], ['plates', 4.2, 1.2, .312, 70, .8],
     ['flamp', 2.5, .4, 0, 30, .92], ['plant1', 4.78, .42, 0, 0, .8], ['art3', 4.62, 4.15, 1.3, 'S'],
     // кухня
@@ -33,13 +33,13 @@ const Mebel = (() => {
     return new THREE.Matrix4().compose(new THREE.Vector3(x, z, -y), new THREE.Quaternion().setFromEuler(new THREE.Euler((tilt || 0) * Math.PI / 180, (TH[f] ?? f) * Math.PI / 180, 0, 'YXZ')), new THREE.Vector3(...k));
   };
   // загрузить набор моделей: ключ -> [{ geometry, material }]
-  async function load(THREE, loader, base = 'mod/', keys = KEYS, step = () => {}) {
+  async function load(THREE, loader, base = 'mod/', keys = KEYS, step = () => {}, whole = false) {
     const lib = {}; let n = 0;
     await Promise.all(keys.map(async k => {
-      const g = await loader.loadAsync(base + k + '.glb'); lib[k] = []; g.scene.updateMatrixWorld(true);
+      let g; if (!whole) g = await loader.loadAsync(base + k + '.glb'); else for (let i = 0; i < 3 && !g; i++) try { g = await loader.loadAsync(base + k + '.glb'); } catch { await new Promise(r => setTimeout(r, 500 * (i + 1))); } /* редактор откроется и без одной модели */ if (!g) { step(++n / keys.length); return; } lib[k] = []; g.scene.updateMatrixWorld(true);
       // в исходниках часть материалов светится сама: выключаем
       g.scene.traverse(o => { if (!o.isMesh) return; const m = o.material; if (m.emissive) m.emissive.set(0); if (k === 'hob' && m.name === 'Material.009') { m.metalness = 0; m.roughness = .1; } if (k === 'oven' && m.name === 'Material.007') { m.color.set('#0b0c0e'); m.roughness = .15; } });
-      g.scene.traverse(o => { if (o.isMesh) { const G = o.geometry; for (const n of Object.keys(G.attributes)) { const a = G.attributes[n], c = a.itemSize, f = new Float32Array(a.count * c); /* сжатые целые числа -> обычные */ for (let i = 0; i < a.count; i++) for (let j = 0; j < c; j++) f[i * c + j] = [a.getX, a.getY, a.getZ, a.getW][j].call(a, i); G.setAttribute(n, new THREE.BufferAttribute(f, c)); } G.applyMatrix4(o.matrixWorld); if (k === 'rings' && o.material.name === 'material') { /* подставка в исходнике вывернута */ const N = G.attributes.normal, I = G.index; for (let i = 0; i < N.count; i++) N.setXYZ(i, -N.getX(i), -N.getY(i), -N.getZ(i)); for (let i = 0; i < I.count; i += 3) { const t = I.getX(i); I.setX(i, I.getX(i + 1)); I.setX(i + 1, t); } } fine(THREE, G); o.material.name = k + '|' + o.material.name; lib[k].push({ geometry: o.geometry, material: o.material }); } });
+      g.scene.traverse(o => { if (o.isMesh) { const G = o.geometry; for (const n of Object.keys(G.attributes)) { const a = G.attributes[n], c = a.itemSize, f = new Float32Array(a.count * c); /* сжатые целые числа -> обычные */ for (let i = 0; i < a.count; i++) for (let j = 0; j < c; j++) f[i * c + j] = [a.getX, a.getY, a.getZ, a.getW][j].call(a, i); G.setAttribute(n, new THREE.BufferAttribute(f, c)); } G.applyMatrix4(o.matrixWorld); if (k === 'rings' && o.material.name === 'material') { /* подставка в исходнике вывернута */ const N = G.attributes.normal, I = G.index; for (let i = 0; i < N.count; i++) N.setXYZ(i, -N.getX(i), -N.getY(i), -N.getZ(i)); for (let i = 0; i < I.count; i += 3) { const t = I.getX(i); I.setX(i, I.getX(i + 1)); I.setX(i + 1, t); } } if (!whole) fine(THREE, G); o.material.name = k + '|' + o.material.name; lib[k].push({ geometry: o.geometry, material: o.material }); } });
       step(++n / keys.length);
     }));
     return lib;

@@ -84,7 +84,9 @@ const Scene3D = ((H, D) => {
 
     /* ---- сборка геометрии по материалам ---- */
     const V3 = THREE.Vector3, v0 = new V3(), n0 = new V3(), nm = new THREE.Matrix3();
+    let ALT = null; const alt = a => { if (o.edit) ALT = a; }; // для редактора: части дома в отдельные группы
     function put(group, mat, geo, mx) {
+      if (ALT && ALT[group]) group = ALT[group];
       const g = geo.index ? geo.toNonIndexed() : geo, p = g.attributes.position, n = g.attributes.normal, u = g.attributes.uv, k = group + '|' + mat, b = bins[k] ||= { p: [], n: [], u: [] };
       if (mx) nm.getNormalMatrix(mx);
       for (let i = 0; i < p.count; i++) {
@@ -115,7 +117,7 @@ const Scene3D = ((H, D) => {
     for (const s of ['S', 'N', 'W', 'E']) {
       const hz = s === 'S' || s === 'N', ops = v.ext.filter(q => q.s === s).map(q => ({ a: q.p, b: q.p + q.w, z0: q.sill, z1: q.sill + q.h }));
       const c0 = s === 'S' ? -t : s === 'N' ? W : s === 'W' ? -t : L, out = s === 'S' || s === 'W' ? c0 : c0 + t - sk, co = s === 'S' || s === 'W' ? c0 + sk : c0;
-      const B = (g, mt, a, b, z0, z1, c, d) => hz ? box(g, mt, a, c, z0, b, d, z1) : box(g, mt, c, a, z0, d, b, z1);
+      alt({ shell: 'ext' + s }); const B = (g, mt, a, b, z0, z1, c, d) => hz ? box(g, mt, a, c, z0, b, d, z1) : box(g, mt, c, a, z0, d, b, z1);
       const lo = hz ? -t : 0, hi = hz ? L + t : W, lo2 = -t, hi2 = hz ? L + t : W + t;
       for (const q of cut(lo + (hz ? sk : 0), hi - (hz ? sk : 0), 0, Z.soffit, ops)) B('shell', 'paint', q[0], q[1], q[2], q[3], co, co + t - sk);
       const zones = s === 'W' ? [[lo2, hi2, 'larch']] : s === 'N' ? [[lo2, D.WOODN[0], 'metal'], [...D.WOODN, 'larch'], [D.WOODN[1], hi2, 'metal']] : [[lo2, hi2, 'metal']];
@@ -123,7 +125,7 @@ const Scene3D = ((H, D) => {
         B('shell', mt, q[0], q[1], q[2], q[3], out, out + sk);
         if (mt === 'metal') for (let k = Math.ceil((q[0] + .02) / .25) * .25; k < q[1] - .02; k += .25) { const c = s === 'S' || s === 'W' ? out - .02 : out + sk; B('shell', mt, k - .014, k + .014, q[2], q[3], c, c + .02); }
       }
-      for (const q of v.ext.filter(q => q.s === s)) windowAt(q, B, hz, c0, s === 'S' || s === 'W' ? 1 : -1);
+      for (const q of v.ext.filter(q => q.s === s)) { alt({ shell: 'win' + s, glass: 'glass' + s, furn: 'curt' + s }); windowAt(q, B, hz, c0, s === 'S' || s === 'W' ? 1 : -1); } alt(null);
     }
     function windowAt(q, B, hz, c0, inw) {
       const f = .065, a = q.p, b = q.p + q.w, z0 = q.sill, z1 = q.sill + q.h, c = inw > 0 ? c0 + .11 : c0 + t - .11 - .08, d = c + .08, G = 'shell';
@@ -152,8 +154,8 @@ const Scene3D = ((H, D) => {
 
     /* ---- плита, полы, терраса ---- */
     box('shell', 'conc', -t + .03, -t + .03, -.4, L + t - .03, W + t - .03, Z.clad); box('shell', 'conc', -t + .05, -t + .05, Z.clad, L + t - .05, W + t - .05, -.012);
-    for (const r of v.rooms) for (const q of r.r) box('shell', ['hal', 'wc', 'tec', 'bat'].includes(r.id) ? 'tile' : 'oak', q[0], q[1], -.012, q[2], q[3], 0);
-    for (const d of v.doors) d.d === 'h' ? box('shell', 'oak', d.p, d.at, -.012, d.p + d.w, d.at + H.T, .001) : box('shell', 'oak', d.at, d.p, -.012, d.at + H.T, d.p + d.w, .001);
+    if (!o.edit) for (const r of v.rooms) for (const q of r.r) box('shell', ['hal', 'wc', 'tec', 'bat'].includes(r.id) ? 'tile' : 'oak', q[0], q[1], -.012, q[2], q[3], 0);
+    if (!o.edit) for (const d of v.doors) d.d === 'h' ? box('shell', 'oak', d.p, d.at, -.012, d.p + d.w, d.at + H.T, .001) : box('shell', 'oak', d.at, d.p, -.012, d.at + H.T, d.p + d.w, .001);
     for (const q of v.ext.filter(q => q.sill === 0)) q.s === 'W' ? box('shell', 'trim', -t, q.p, -.02, 0, q.p + q.w, .012) : box('shell', 'trim', q.p, W, -.02, q.p + q.w, W + t, .012);
     box('shell', 'deck', tx, -t, -.04, -t, W + t, -.01); box('shell', 'trim', tx + .06, -t + .06, -.32, -t, W + t - .06, -.04);
     box('shell', 'deck', tx - .36, 0, -.17, tx, 4.3, -.13); box('shell', 'trim', tx - .3, .06, -.32, tx, 4.24, -.17);
@@ -161,12 +163,12 @@ const Scene3D = ((H, D) => {
 
     /* ---- перегородки и двери ---- */
     const tint = { mas: 'sage', b2: 'blue', b3: 'clay' };
-    v.walls.forEach(w => {
+    v.walls.forEach((w, wi) => { alt({ shell: 'part' + wi });
       const hz = w[2] - w[0] > w[3] - w[1], ds = v.doors.filter(d => hz ? d.d === 'h' && Math.abs(d.at - w[1]) < .01 && d.p >= w[0] - .01 && d.p < w[2] : d.d === 'v' && Math.abs(d.at - w[0]) < .01 && d.p >= w[1] - .01 && d.p < w[3]);
       for (const q of cut(hz ? w[0] : w[1], hz ? w[2] : w[3], 0, 2.8, ds.map(d => ({ a: d.p, b: d.p + d.w, z0: 0, z1: 2.1 })))) hz ? box('shell', 'paint', q[0], w[1], q[2], q[1], w[3], q[3]) : box('shell', 'paint', w[0], q[0], q[2], w[2], q[1], q[3]);
-    });
+    }); alt(null);
     const ang = [86, 0, 0, 80, 84, 86, 86, 0], doors = [];
-    v.doors.forEach((d, i) => {
+    v.doors.forEach((d, i) => { alt({ shell: 'dver' + i });
       const c = .055, h = 2.1, hz = d.d === 'h', a = d.at - .008, b = d.at + H.T + .008, Bx = (x0, x1, z0, z1, y0, y1, mt = 'white') => hz ? box('shell', mt, x0, y0, z0, x1, y1, z1) : box('shell', mt, y0, x0, z0, y1, x1, z1);
       Bx(d.p - c, d.p + .025, 0, h + c, a, b); Bx(d.p + d.w - .025, d.p + d.w + c, 0, h + c, a, b); Bx(d.p + .025, d.p + d.w - .025, h - .025, h + c, a, b);
       const real = o.real && !ang[i], DG = real ? 'door' + i : 'shell', w = d.w - .06, hx = d.hinge === 'a' ? d.p + .03 : d.p + d.w - .03, face = (d.into === 'N' || d.into === 'E') ? d.at + H.T : d.at;
@@ -176,11 +178,11 @@ const Scene3D = ((H, D) => {
       const mx = T(X + dx * w / 2, 1.04, -(Y + dy * w / 2)).multiply(new THREE.Matrix4().makeRotationY(Math.atan2(dy, dx)));
       if (real) doors.push({ g: DG, x: X, y: Y, a: (() => { const o = 1.5, u = [Math.cos(o) * cl, Math.sin(o) * op], A = hz ? u : [u[1], u[0]], q = Math.atan2(A[1], A[0]) - Math.atan2(dy, dx); return Math.atan2(Math.sin(q), Math.cos(q)); })(), cx: hz ? d.p + d.w / 2 : d.at + H.T / 2, cy: hz ? d.at + H.T / 2 : d.p + d.w / 2 }); // двери, которые в прогулке открываются сами: a это поворот до открытого положения
       put(DG, 'wood', new THREE.BoxGeometry(w, 2.05, .04), mx); put(DG, 'black', new THREE.BoxGeometry(.12, .018, .12), mx.clone().multiply(T(w / 2 - .1, -.02, 0)));
-    });
+    }); alt(null);
     // плинтус и цвет одной стены в спальнях
-    for (const r of v.rooms) if (tint[r.id]) { const q = r.r[0]; if (r.id === 'mas') box('shell', tint.mas, q[2] - .006, q[1], 0, q[2], q[3], 2.8); if (r.id === 'b2' && v.kids) { const g = new THREE.PlaneGeometry(q[3] - q[1], 2.8).toNonIndexed(); g.userData.keepUV = true; put('shell', 'mural', g, T(q[2] - .004, 1.4, -(q[1] + q[3]) / 2).multiply(new THREE.Matrix4().makeRotationY(-Math.PI / 2))); } else if (r.id === 'b2') box('shell', tint.b2, q[2] - .006, q[1], 0, q[2], q[3], 2.8); if (r.id === 'b3') box('shell', tint.b3, q[2] - .006, q[1], 0, q[2], q[3], 2.8); }
+    if (!o.edit) for (const r of v.rooms) if (tint[r.id]) { const q = r.r[0]; if (r.id === 'mas') box('shell', tint.mas, q[2] - .006, q[1], 0, q[2], q[3], 2.8); if (r.id === 'b2' && v.kids) { const g = new THREE.PlaneGeometry(q[3] - q[1], 2.8).toNonIndexed(); g.userData.keepUV = true; put('shell', 'mural', g, T(q[2] - .004, 1.4, -(q[1] + q[3]) / 2).multiply(new THREE.Matrix4().makeRotationY(-Math.PI / 2))); } else if (r.id === 'b2') box('shell', tint.b2, q[2] - .006, q[1], 0, q[2], q[3], 2.8); if (r.id === 'b3') box('shell', tint.b3, q[2] - .006, q[1], 0, q[2], q[3], 2.8); }
     // плитка в санузлах
-    for (const id of ['bat', 'wc']) { const r = v.rooms.find(r => r.id === id); if (!r) continue; const q = r.r[0], k = .008, hN = v.ext.filter(x => x.s === 'N' && x.p > q[0] && x.p < q[2]).map(x => ({ a: x.p, b: x.p + x.w, z0: x.sill, z1: x.sill + x.h })); for (const c of cut(q[0], q[2], 0, 2.8, hN)) box('shell', 'wtile', c[0], q[3] - k, c[2], c[1], q[3], c[3]); const zt = id === 'wc' ? 1.2 : 2.8; for (const c of cut(q[1], q[3], 0, zt, v.doors.filter(d => d.d === 'v' && Math.abs(d.at + H.T - q[0]) < .02 && d.p > q[1] - .1 && d.p < q[3]).map(d => ({ a: d.p - .055, b: d.p + d.w + .055, z0: 0, z1: zt })))) box('shell', 'wtile', q[0], c[0], c[2], q[0] + k, c[1], c[3]); if (id === 'bat') box('shell', 'wtile', q[2] - k, q[1], 0, q[2], q[3], zt); }
+    if (!o.edit) for (const id of ['bat', 'wc']) { const r = v.rooms.find(r => r.id === id); if (!r) continue; const q = r.r[0], k = .008, hN = v.ext.filter(x => x.s === 'N' && x.p > q[0] && x.p < q[2]).map(x => ({ a: x.p, b: x.p + x.w, z0: x.sill, z1: x.sill + x.h })); for (const c of cut(q[0], q[2], 0, 2.8, hN)) box('shell', 'wtile', c[0], q[3] - k, c[2], c[1], q[3], c[3]); const zt = id === 'wc' ? 1.2 : 2.8; for (const c of cut(q[1], q[3], 0, zt, v.doors.filter(d => d.d === 'v' && Math.abs(d.at + H.T - q[0]) < .02 && d.p > q[1] - .1 && d.p < q[3]).map(d => ({ a: d.p - .055, b: d.p + d.w + .055, z0: 0, z1: zt })))) box('shell', 'wtile', q[0], c[0], c[2], q[0] + k, c[1], c[3]); if (id === 'bat') box('shell', 'wtile', q[2] - k, q[1], 0, q[2], q[3], zt); }
 
     /* ---- потолок, крыша ---- */
     box('ceil', 'ceil', 0, 0, 2.8, L, W, 2.83);
@@ -273,16 +275,16 @@ const Scene3D = ((H, D) => {
         case 'shelf': for (const h of [.4, .85, 1.3, 1.75, 2.2]) { R('wood', 0, h, 0, lw, .025, ld, 0); for (let i = 0; i < 4; i++) R(['linen', 'sofa', 'ink'][(i + Math.round(h * 4)) % 3], -hw + .24 + i * (lw - .4) / 3.2, h + .13, 0, .34, .23, ld - .06, .02); } break;
       }
     };
-    v.furn.forEach(f => F(f));
+    v.furn.forEach((f, i) => { alt({ furn: 'vstr' + i }); F(f); }); alt(null);
     if (o.real && v.id === 'A') soft(); if (o.real && v.kids) kids();
     // рейки за телевизором, ковры, картины, растения
-    for (let y = .03; y < 2.98; y += .065) box('furn', 'wood', SL - .028, y, .0, SL, y + .036, 2.8);
+    if (!o.edit) for (let y = .03; y < 2.98; y += .065) box('furn', 'wood', SL - .028, y, .0, SL, y + .036, 2.8);
     if (!o.real) { box('furn', 'rug', 2.55, .3, 0, 4.85, 2.75, .012); box('furn', 'rug', 6.55, .2, 0, 8.6, 2.75, .012); box('furn', 'rug', 10.35, .5, 0, 11.75, 2.1, .012); box('furn', 'rug', 10.4, 5.2, 0, 11.75, 6.9, .012); box('furn', 'ink', 2.95, 6.55, 0, 4.0, 7.15, .012); }
     const art = (x0, y, z, w, h, side) => { const g = new THREE.PlaneGeometry(w, h); g.userData.keepUV = true; const u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * .8, u.getY(i)); const r = { W: Math.PI / 2, E: -Math.PI / 2, S: Math.PI, N: 0 }[side], mx = T(x0, z, -y).multiply(new THREE.Matrix4().makeRotationY(r)); put('furn', 'art', g, mx.clone().multiply(T(0, 0, .012))); put('furn', 'black', new THREE.BoxGeometry(w + .04, h + .04, .02), mx); };
     if (!o.real) art(9.302, 1.45, 1.72, .8, 1, 'E');
     // детская: кровать-домик, флажки, кубики, мячи (остальное готовые модели)
     function kids() {
-      const px = [11.852, 12.768], py = [.26, 2.34], h1 = 1.36, h2 = 1.86, a = .024, mx = (px[0] + px[1]) / 2, P = (x0, y0, z0, x1, y1, z1) => put('furn', 'pine', rbox(x1 - x0, z1 - z0, y1 - y0, .006, 1), T((x0 + x1) / 2, (z0 + z1) / 2, -(y0 + y1) / 2));
+      alt({ furn: 'k_dom' }); const px = [11.852, 12.768], py = [.26, 2.34], h1 = 1.36, h2 = 1.86, a = .024, mx = (px[0] + px[1]) / 2, P = (x0, y0, z0, x1, y1, z1) => put('furn', 'pine', rbox(x1 - x0, z1 - z0, y1 - y0, .006, 1), T((x0 + x1) / 2, (z0 + z1) / 2, -(y0 + y1) / 2));
       for (const x of px) { for (const y of py) P(x - a, y - a, 0, x + a, y + a, h1); P(x - a, py[0] - a, h1 - .048, x + a, py[1] + a, h1); }
       P(mx - a, py[0] - a, h2 - .03, mx + a, py[1] + a, h2 + .018); const w = mx - px[0], l = Math.hypot(w, h2 - h1) + .03, an = Math.atan2(h2 - h1, w);
       for (const y of py) for (const s of [-1, 1]) put('furn', 'pine', rbox(l, .048, .046, .006, 1), T(mx + s * w / 2, (h1 + h2) / 2 - .012, -y).multiply(new THREE.Matrix4().makeRotationZ(-s * an)));
@@ -295,16 +297,16 @@ const Scene3D = ((H, D) => {
           const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(q.flat(), 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, 1, 0, .5, 1], 2)); g.setAttribute('normal', new THREE.Float32BufferAttribute([dir, 0, 0, dir, 0, 0, dir, 0, 0], 3)); put('furn', C[i % 5], g);
         }
       };
-      flags(px[0] - a - .006, py[0], py[1], h1 - .03, .1, 9, -1); flags(9.456, .12, 2.0, 2.42, .16, 9, 1);
+      flags(px[0] - a - .006, py[0], py[1], h1 - .03, .1, 9, -1); alt({ furn: 'k_flag' }); flags(9.456, .12, 2.0, 2.42, .16, 9, 1);
       const cube = (m, x, y, z, s, r = 0, H = s, D = s) => put('furn', m, rbox(s, H, D, .004, 1), T(x, z + H / 2, -y).multiply(new THREE.Matrix4().makeRotationY(r)));
-      { // домик из кубиков
+      { alt({ furn: 'k_kub' }); // домик из кубиков
         const X = 11.5, Y = 1.62, s = .062; cube('kred', X - s, Y, 0, s); cube('pine', X, Y, 0, s); cube('kblu', X + s, Y, 0, s); cube('kyel', X - s, Y, s, s); cube('kgrn', X + s, Y, s, s); cube('pine', X, Y, s * 2, s * 3, 0, s * .5, s); cube('kred', X, Y, s * 2.5, s); put('furn', 'kyel', new THREE.CylinderGeometry(.001, s * .72, s, 4, 1), T(X, s * 4, -Y).multiply(new THREE.Matrix4().makeRotationY(Math.PI / 4)));
         cube('kblu', X - .24, Y + .1, 0, s, .5); cube('kyel', X - .17, Y - .2, 0, s, 1); cube('kgrn', X + .05, Y - .22, 0, s, .2, s, s * 2);
       }
-      for (const [x, y] of [[11.13, 1.62], [11.27, 1.62]]) put('furn', 'kwht', new THREE.CylinderGeometry(.002, .002, .56, 5, 1, true), T(x, 2.52, -y)); // нитки самолёта
-      [['kblu', .15, .03], ['kyel', .17, .022], ['kred', .14, .034], ['kwht', .16, .026], ['kgrn', .15, .03], ['kblu', .17, .024]].reduce((y, [m, h, d]) => { put('furn', m, rbox(.13, h, d, .003, 1), T(9.6, .361 + h / 2, -(y + d / 2))); return y + d + .002; }, 1.165); // книжки
+      alt({ furn: 'k_nit' }); for (const [x, y] of [[11.13, 1.62], [11.27, 1.62]]) put('furn', 'kwht', new THREE.CylinderGeometry(.002, .002, .56, 5, 1, true), T(x, 2.52, -y)); // нитки самолёта
+      alt({ furn: 'k_pol' }); [['kblu', .15, .03], ['kyel', .17, .022], ['kred', .14, .034], ['kwht', .16, .026], ['kgrn', .15, .03], ['kblu', .17, .024]].reduce((y, [m, h, d]) => { put('furn', m, rbox(.13, h, d, .003, 1), T(9.6, .361 + h / 2, -(y + d / 2))); return y + d + .002; }, 1.165); // книжки
       for (const [m, y, z] of [['kyel', 1.6, .361], ['kred', 1.67, .361], ['kblu', 1.635, .423]]) cube(m, 9.61, y, z, .062, .1);
-      for (const [m, x, y, z, r] of [['kred', 9.7, 1.3, .24, .092], ['kblu', 9.7, 1.53, .22, .08], ['kyel', 9.7, 1.73, .235, .088]]) put('furn', m, new THREE.SphereGeometry(r, 26, 18), T(x, z, -y));
+      for (const [m, x, y, z, r] of [['kred', 9.7, 1.3, .24, .092], ['kblu', 9.7, 1.53, .22, .08], ['kyel', 9.7, 1.73, .235, .088]]) put('furn', m, new THREE.SphereGeometry(r, 26, 18), T(x, z, -y)); alt(null);
     }
     // одеяла, пледы и подушки на готовых кроватях
     function soft() {
@@ -316,12 +318,12 @@ const Scene3D = ((H, D) => {
         g.computeVertexNormals(); put('furn', mat, g);
       };
       const pillow = (x, y, z, w, d, h, rot = 0, mat = 'duv') => { const g = new THREE.SphereGeometry(1, 28, 18), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const a = p.getX(i), b = p.getZ(i), c = p.getY(i), m = Math.max(Math.abs(a), Math.abs(b), 1e-4), k = Math.hypot(a, b) / m, e = .82 + .18 * Math.min(1, m); p.setXYZ(i, a * Math.pow(k, .8) * w / 2 * e, Math.sign(c) * Math.pow(Math.abs(c), .75) * h / 2 + N(a * .3, b * .3) * .5, b * Math.pow(k, .8) * d / 2 * e); } g.computeVertexNormals(); put('furn', mat, g, T(x, z, -y).multiply(new THREE.Matrix4().makeRotationY(rot))); };
-      cloth('duvk', 11.94, .93, 12.72, 2.16, .535, .13, .035, [1, 1, 1, 1]); cloth('thrk', 11.925, .95, 12.735, 1.3, .558, .16); pillow(12.33, 2.0 + .02 - 1.62 + .1, .56, .62, .42, .13);
-      cloth('duv', 11.94, 5.14, 12.72, 6.37, .535, .13); cloth('thr2', 11.925, 5.85, 12.735, 6.35, .558, .16); pillow(12.33, 6.8, .56, .62, .42, .13);
-      // полотенце на рейлинге в ванной
+      alt({ furn: 's_b2' }); cloth('duvk', 11.94, .93, 12.72, 2.16, .535, .13, .035, [1, 1, 1, 1]); cloth('thrk', 11.925, .95, 12.735, 1.3, .558, .16); pillow(12.33, 2.0 + .02 - 1.62 + .1, .56, .62, .42, .13);
+      alt({ furn: 's_b3' }); cloth('duv', 11.94, 5.14, 12.72, 6.37, .535, .13); cloth('thr2', 11.925, 5.85, 12.735, 6.35, .558, .16); pillow(12.33, 6.8, .56, .62, .42, .13);
+      alt({ furn: 's_bat' }); // полотенце на рейлинге в ванной
       put('furn', 'black', new THREE.CylinderGeometry(.008, .008, .64, 12).rotateX(Math.PI / 2), T(7.51, 1.42, -5.25)); for (const a of [-.31, .31]) put('furn', 'black', new THREE.CylinderGeometry(.012, .012, .065, 12).rotateZ(Math.PI / 2), T(7.478, 1.42, -5.25 + a));
       { const g = new THREE.PlaneGeometry(1, 1, 24, 30), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const y = p.getX(i) * .46, s = (p.getY(i) + .5) * 1.16, n = .006 * Math.sin(y * 21 + 1) * Math.min(1, Math.abs(s - .54) * 3) + .003 * Math.sin(y * 47); const a = s < .52 ? [7.487 + n * .3, .9 + s] : s > .56 ? [7.535 + n, 1.42 - (s - .56)] : [7.511 - .024 * Math.cos((s - .52) / .04 * Math.PI), 1.42 + .022 * Math.sin((s - .52) / .04 * Math.PI)]; p.setXYZ(i, a[0], a[1], -(5.25 + y)); } g.computeVertexNormals(); put('furn', 'thr2', g); }
-      cloth('thr', 7.3, .735, 7.95, 2.265, .634, .24);
+      alt({ furn: 's_mas' }); cloth('thr', 7.3, .735, 7.95, 2.265, .634, .24); alt(null);
     }
     function plant(x, y, h, n, g = 'furn', z = 0) { put(g, 'pot', new THREE.CylinderGeometry(.17, .13, .32, 28), T(x, z + .16, -y)); for (let i = 0; i < n; i++) { const a = i * 2.4, s = rr(.12, .42), hh = rr(h * .45, h), q = new THREE.PlaneGeometry(.13, .34, 2, 4), p = q.attributes.position; for (let j = 0; j < p.count; j++) { const f = p.getY(j) / .34 + .5; p.setX(j, p.getX(j) * Math.sin(Math.PI * Math.min(1, f * .92 + .08))); p.setZ(j, -.1 * f * f); } q.computeVertexNormals(); const mx = T(x + Math.cos(a) * s, z + hh, -y + Math.sin(a) * s).multiply(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(rr(.3, .9), -a + Math.PI / 2, 0, 'YXZ'))); put(g, i % 2 ? 'leaf' : 'leaf2', q, mx); const st = new THREE.CylinderGeometry(.005, .008, hh - .2, 5); put(g, 'leaf', st, T(x + Math.cos(a) * s * .5, z + .25 + (hh - .2) / 2, -y + Math.sin(a) * s * .5).multiply(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(Math.sin(a) * s / hh * .9, 0, -Math.cos(a) * s / hh * .9)))); } }
     if (!o.real) { plant(2.35, .32, 1.5, 26); plant(-.75, 6.9, 1.2, 22, 'site'); plant(-.75, 4.35, .9, 18, 'site'); }
