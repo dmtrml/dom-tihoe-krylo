@@ -72,6 +72,21 @@ const Walk = (() => {
 
   async function textures(THREE, base = '') { const T = new THREE.TextureLoader(), r = {}; await Promise.all(TEXN.map(async k => { const [d, n] = await Promise.all([T.loadAsync(base + 'tex/' + k + '_d.webp'), T.loadAsync(base + 'tex/' + k + '_n.webp')]); r[k] = { d, n }; })); return r; }
 
+  /* лес вокруг участка: две круговые картинки с прозрачным небом, сняты в Blender из середины дома (design/instrumenty/blender/les.py, числа оттуда).
+     dal: луг ложится на землю от r[0] м и плавно проступает до r[1], дальше на стену леса; blizh: берёзы и кусты ближе, поэтому при ходьбе они сдвигаются относительно леса */
+  const LES = { c: [4.7, 3.65], eye: 1.6, gz: -.3, dal: { lat: [-9, 24], r: [13, 20, 32] }, blizh: { lat: [-6.5, 35], r: [0, 0, 22] } };
+  function forest(THREE, k, t, uni, TONE, TOUT) {
+    const q = LES[k], R = q.r[2], n = 160, rows = [], p = [], a = [], I = [], rad = Math.PI / 180, top = LES.eye + R * Math.tan(q.lat[1] * rad);
+    if (q.r[0]) for (let i = 0; i <= 12; i++) { const r = q.r[0] * Math.pow(R / q.r[0], i / 12), f = Math.min(1, (r - q.r[0]) / (q.r[1] - q.r[0])); rows.push([r, LES.gz + .015, f * f * (3 - 2 * f)]); }
+    if (!q.r[0]) rows.push([R, LES.gz, 0], [R, LES.gz + .35, 1]); else rows.push([R, LES.gz, 1]); rows.push([R, top, 1]); // низ ближнего кольца тает в траве
+    for (const [r, y, f] of rows) for (let i = 0; i <= n; i++) { const w = i / n * 2 * Math.PI; p.push(LES.c[0] + r * Math.cos(w), y, -LES.c[1] - r * Math.sin(w)); a.push(1 - i / n, f); }
+    for (let j = 0; j < rows.length - 1; j++) for (let i = 0; i < n; i++) { const e = j * (n + 1) + i, b = e + n + 1; I.push(e, e + 1, b, e + 1, b + 1, b); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('ua', new THREE.Float32BufferAttribute(a, 2)); g.setIndex(I);
+    const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { t: { value: t }, lat: { value: new THREE.Vector2(q.lat[0] * rad, q.lat[1] * rad) }, ce: { value: new THREE.Vector3(LES.c[0], LES.eye, -LES.c[1]) }, ...uni }, vertexShader: 'attribute vec2 ua; varying vec2 vA; varying vec3 vW; void main(){ vA = ua; vW = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: TONE + 'varying vec2 vA; varying vec3 vW; uniform sampler2D t; uniform vec2 lat; uniform vec3 ce; uniform float uK; void main(){ vec3 d = vW - ce; vec4 q = texture2D(t, vec2(vA.x, (atan(d.y, length(d.xz)) - lat.x) / (lat.y - lat.x))); gl_FragColor = vec4(q.rgb * q.rgb * 2. * uK, q.a * vA.y); ' + TOUT + ' }' }));
+    m.renderOrder = q.r[0] ? -3 : -2; m.name = 'les-' + k; m.frustumCulled = false; return m;
+  }
+  const lesTex = (THREE, base, phone) => Promise.all(['dal', 'blizh'].map(k => new THREE.TextureLoader().loadAsync(base + 'les/' + k + (phone ? '-m' : '') + '.webp').then(x => { x.wrapS = THREE.RepeatWrapping; x.anisotropy = 4; return x; }))).catch(e => (console.warn('лес не загрузился', e), null)); // без картинок останется прежний участок
+
   /* ================= показ ================= */
   const EXPO = { ter: .85, bat: 3, wc: 3.4, b3: 2.9, sto: 4, tec: 3, def: 2.5 };
   const NAMES = { liv: 'Гостиная', kit: 'Кухня', mas: 'Спальня 1', b2: 'Детская', b3: 'Спальня 2', hal: 'Прихожая', wc: 'Туалет', tec: 'Котельная', bat: 'Ванная', cor: 'Коридор', sto: 'Кладовая', ter: 'Терраса' };
@@ -109,10 +124,10 @@ const Walk = (() => {
     const base = o.base || '', phone = o.phone ?? (matchMedia('(pointer: coarse)').matches || innerWidth < 760), step = o.step || (() => {}), v = House.V.A, t = House.WALL.mo, rest = () => new Promise(r => setTimeout(r, 0)), V3 = (a) => new THREE.Vector3(...a);
     /* загрузка */
     const T0 = performance.now(), T = n => { (start.log ||= []).push(n + ' ' + Math.round(performance.now() - T0)); }; let done = 0; const tick = w => { done += w; step(Math.min(.86, done), 'Загружаю'); }, L = new THREE.GLTFLoader(); L.setMeshoptDecoder(MeshoptDecoder); let last = 0;
-    const [tex, lib, info, vb, lmT] = await Promise.all([textures(THREE, base).then(x => (tick(.08), x)), Mebel.load(THREE, L, base + 'mod/', undefined, f => { tick((f - last) * .6); last = f; }), fetch(base + 'svet/svet.json').then(r => r.json()), fetch(base + 'svet/tochki.bin').then(r => { if (!r.ok) throw Error('нет файла света'); return r.arrayBuffer(); }).then(x => (tick(.09), new Uint8Array(x))), new THREE.TextureLoader().loadAsync(base + 'svet/karta.jpg').then(x => (tick(.09), x))]);
+    const [tex, lib, info, vb, lmT, les] = await Promise.all([textures(THREE, base).then(x => (tick(.08), x)), Mebel.load(THREE, L, base + 'mod/', undefined, f => { tick((f - last) * .54); last = f; }), fetch(base + 'svet/svet.json').then(r => r.json()), fetch(base + 'svet/tochki.bin').then(r => { if (!r.ok) throw Error('нет файла света'); return r.arrayBuffer(); }).then(x => (tick(.09), new Uint8Array(x))), new THREE.TextureLoader().loadAsync(base + 'svet/karta.jpg').then(x => (tick(.09), x)), lesTex(THREE, base, phone).then(x => (tick(.06), x))]);
     if (phone) await Promise.all([...new Set(Object.values(lib).flat().map(p => p.material))].flatMap(m => ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'aoMap', 'emissiveMap'].map(k => m[k]).filter(Boolean)).filter((x, i, a) => a.indexOf(x) === i).map(async x => { const im = x.image; if (!im || Math.max(im.width, im.height) <= 512) return; const k = 512 / Math.max(im.width, im.height); try { x.image = await createImageBitmap(im, { resizeWidth: Math.round(im.width * k), resizeHeight: Math.round(im.height * k), resizeQuality: 'medium' }); x.needsUpdate = true; } catch { } }));
     T('загрузка'); step(.87, 'Расставляю мебель'); await rest();
-    const S = Scene3D.build(THREE, v, { real: 1, tex, region: o.region, leaf: phone ? .7 : 1.5, grass: phone ? 9000 : 40000, grassAt: [-5.5, 2, 9], glass: .07 }), R = prep(THREE, S, Mebel.place(THREE, lib), v);
+    const S = Scene3D.build(THREE, v, { real: 1, tex, les: !!les, region: o.region, leaf: phone ? .7 : 1.5, grass: phone ? 9000 : 40000, grassAt: [-5.5, 2, 9], glass: .07 }), R = prep(THREE, S, Mebel.place(THREE, lib), v);
     if (R.nv !== info.nv || R.charts.length !== info.charts) console.warn('свет посчитан для другой расстановки', R.nv, info.nv, R.charts.length, info.charts);
     lmT.flipY = false; lmT.generateMipmaps = false; lmT.minFilter = lmT.magFilter = THREE.LinearFilter; lmT.needsUpdate = true;
     for (const m of R.vert) { const n = m.geometry.attributes.position.count; m.geometry.setAttribute('irr', new THREE.BufferAttribute(vb.subarray(m.userData.at * 3, (m.userData.at + n) * 3), 3, true)); }
@@ -155,6 +170,7 @@ irradiance = bk * vec3(.96, 1., 1.13) * PI;
     const site = S.groups.site, seen = new Set(); sc.add(site); site.children.forEach(m => { m.castShadow = false; const x = m.material; if (seen.has(x)) return; seen.add(x); x.onBeforeCompile = s => { s.uniforms.uK = uOut; s.fragmentShader = 'uniform float uK;\n' + s.fragmentShader.replace('#include <output_fragment>', 'outgoingLight *= uK;\n#include <output_fragment>'); tone(s); }; x.customProgramCacheKey = () => 'uch'; });
     if (S.groups.glass) { sc.add(S.groups.glass); S.groups.glass.children.forEach(m => { m.castShadow = m.receiveShadow = false; m.material.onBeforeCompile = tone; m.material.customProgramCacheKey = () => 'steklo'; m.material.envMap = env0; m.material.envMapIntensity = .35; }); }
     const skyT = Scene3D.sky(THREE, { sun: SUN, noSun: 1, w: phone ? 1024 : 2048 }), dome = new THREE.Mesh(new THREE.SphereGeometry(300, 48, 24), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: { t: { value: skyT }, uK: uOut, uTM, uEx }, vertexShader: 'varying vec3 d; void main(){ d = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: TONE + 'varying vec3 d; uniform sampler2D t; uniform float uK; void main(){ vec3 n = normalize(d); gl_FragColor = vec4(texture2D(t, vec2(atan(n.z, n.x) * .15915494 + .5, asin(clamp(n.y, -1., 1.)) * .31830989 + .5)).rgb * uK, 1.); ' + TOUT + ' }' })); dome.renderOrder = -1; sc.add(dome);
+    if (les) sc.add(...['dal', 'blizh'].map((k, i) => forest(THREE, k, les[i], { uK: uOut, uTM, uEx }, TONE, TOUT)));
     sc.updateMatrixWorld(true);
 
     /* зеркала: стекло со снимком комнаты, повёрнутым под взгляд */
